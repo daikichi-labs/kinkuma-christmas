@@ -1,0 +1,156 @@
+<!doctype html><html lang=ja><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>キンクマの小さなクリスマス</title>
+<style>
+*{box-sizing:border-box}body{background:radial-gradient(ellipse at top,#24514e,#091f28 75%);margin:0;color:#fff2d4;text-align:center;font:16px Georgia,serif;min-height:100vh}main{width:min(100%,510px);margin:auto;padding:14px 10px}small{letter-spacing:4px;color:#efc682;font-size:11px}h1{font-size:clamp(18px,5.3vw,25px);letter-spacing:2px;margin:7px 0 13px}#stage{position:relative;overflow:hidden;border-radius:60px 60px 14px 14px;border:2px solid #c69c60;box-shadow:0 12px 35px #0017}canvas{display:block;width:100%}button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;border:none;background:none}footer button,#next{padding:11px 17px;border:1px solid #d8bb8477;border-radius:30px;font-size:14px}#next{background:#963431;font-weight:bold}#panel{padding:13px 8px 8px}strong{color:#ffda94;letter-spacing:2px}p{margin:6px 0;line-height:1.65;min-height:3.3em;font:15px/1.65 sans-serif;white-space:pre-line}.photo header,.photo #panel,.photo #hint,.photo #reset{display:none}.photo footer{margin-top:20px}.photo main{padding-top:10vh}footer{display:flex;justify-content:center;gap:8px}
+#guide{font:13px/1.55 sans-serif;color:#ffe7bd;margin:6px auto}#panel{padding:10px;border-radius:12px;background:#122c30;margin:8px 0}#next{background:#8e3232;min-width:145px}#stage button{outline-offset:-8px}#stage button:focus-visible{outline:2px dashed gold}footer{flex-wrap:wrap}p{min-height:2em}button:active{opacity:.8}canvas{touch-action:manipulation}
+</style>
+<main><header><small>✦　ROYAL MOUSE POST　✦</small><h1>キンクマの小さなクリスマス</h1></header>
+<div id=stage><canvas width=900 height=864></canvas></div>
+<section id=panel aria-live=polite><strong id=title></strong><div id=guide></div><p id=msg></p><button id=next hidden>次の配達へ　›</button></section>
+<footer><button id=hint>ヒント</button><button id=photo>撮影モード</button><button id=reset>場面を戻す</button></footer></main>
+<script type=module>
+ENGINE
+const $=id=>document.getElementById(id),cv=document.querySelector('canvas'),c=cv.getContext('2d'),h=Ham.create({stage:$('stage'),size:22,x:26,y:96,name:'キンクマ',speed:1.45})
+c.scale(2,2)
+let level=0,seq=[],done=false,photo=false,timer,targets=[],tips=0
+const gold='#ffdc89',cream='#fff1cf',red='#b63b37',dark='#342026',names=['ツリーの郵便受け','台所の焼き菓子','雪のベランダ','宛先のない手紙'],hints=[['てっぺんの星から金のひもをたどって。','上から順に、月、雪、星、ハート。'],['２枚で足りなければ、同じ味も使えるよ。袋を押すと１枚戻せる。','４gを２枚と２gを１枚。'],['一番下から出発。細い線でつながった足跡を選ぼう。','下の足跡 → 左 → 真ん中 → 右上 → ポスト。']]
+function say(s){$('msg').textContent=s}
+function box(x,y,w,b,col,r=4){c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,b,r);c.fill()}
+function dot(x,y,r,col){c.fillStyle=col;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+function line(a,col,w=2){c.beginPath();for(let p of a)c.lineTo(...p);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
+function label(s,x,y,n=18,col=cream){c.fillStyle=col;c.font='bold '+n+'px serif';c.textAlign='center';c.textBaseline='middle';c.fillText(s,x,y)}
+function glow(x,y,r){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,'#fff2a9aa');g.addColorStop(1,'#ff9c3600');dot(x,y,r,g)}
+function gift(x,y,w,col){box(x,y,w,w*.8,col);box(x-3,y,w+6,10,col);box(x+w*.42,y,w*.16,w*.8,gold);label('∞',x+w/2,y-5,33,gold)}
+function hit(x,y,k,r=31){targets.push({x,y,k,r})}
+const balls=[[199,116,'☾'],[284,168,'❄'],[137,217,'★'],[256,268,'♥']],tracks=[[225,303],[123,242],[304,237],[211,176],[67,151],[293,118],[150,92],[360,66]]
+function draw(){
+ targets=[]
+ let g=c.createLinearGradient(0,0,0,432);g.addColorStop(0,'#102444');g.addColorStop(1,'#628ca4');box(0,0,450,432,g)
+ dot(81,66,31,'#fff4c9');glow(81,66,74)
+ for(let i=0;i<25;i++){let x=i*20,y=133+i*37%76;box(x,y,19,180,'#203856');for(let j=0;j<4;j++)box(x+5,y+8+j*19,6,9,(i+j)%3?'#354b62':gold)}
+ if(level!==2){
+ for(let x of [0,144,300,438])box(x,0,13,320,'#492f2c')
+ box(0,105,450,10,'#492f2c');box(0,234,450,100,'#673630')
+ for(let i=0;i<6;i++)box(0,304+i*24,450,23,['#995435','#a35d40'][i%2])
+ glow(330,316,174)
+ }else{box(0,194,450,240,'#cde4ef');box(0,62,450,146,'#92adc4');for(let x=0;x<455;x+=50)box(x,62,5,140,'#657f99');box(0,55,450,14,'white')}
+ for(let i=0;i<95;i++)dot(i*137%450,(i*71+Date.now()/55*(1+i%3*.35))%(level===2?432:230),1+i%3*.52,'#ffffffaa')
+ for(let i=0;i<17;i++){let x=i*28,y=7+23*Math.abs(Math.sin(i*Math.PI/8));glow(x,y,22);dot(x,y,4,cream)}
+ if(level===0||level===3){
+ box(206,254,36,75,'#533023')
+ for(let j=0;j<4;j++){let y=46+j*48,w=87+j*33;c.fillStyle=['#174238','#205949','#1c5042','#163f38'][j];c.beginPath();c.moveTo(225,y);c.quadraticCurveTo(225+w*.52,y+85,225+w,y+108);c.quadraticCurveTo(225,y+154,225-w,y+108);c.quadraticCurveTo(225-w*.52,y+85,225,y);c.fill()}
+ for(let i=0;i<42;i++){let y=97+i*53%204,x=225+Math.sin(i*4.6)*y*.57;glow(x,y,18);dot(x,y,3,gold)}
+ glow(225,52,46);label('★',225,53,46,gold)
+ line([[225,68],...balls.map(a=>a.slice(0,2))],gold,3)
+ balls.forEach(([x,y,s],i)=>{let on=seq.includes(i)||level===3;if(on)glow(x,y,52);dot(x,y,26,on?cream:gold);dot(x,y,23,on?'#df9729':[red,'#36618b','#a93948','#74497a'][i]);dot(x-11,y-12,4,'#fff6');label(s,x,y+2,26);hit(x,y,i)})
+ gift(32,288,57,red);gift(345,278,72,'#248778');gift(302,310,50,red)
+ }else if(level===1){
+ box(0,144,450,185,'#794028');box(0,140,450,12,'#d59860')
+ box(136,51,178,77,'#133832',14);label('ロクの注文',225,74,16,gold);label('３枚で 10 g',225,103,23)
+ ;[2,3,4,6].forEach((v,i)=>{let x=61+i*109;dot(x,200,45,cream);dot(x,200,36,['#dc9f54','#8c5037','#c48441','#714234'][i]);for(let j=0;j<8;j++)dot(x+26*Math.cos(j*.79),200+26*Math.sin(j*.79),4,dark);label(v+'g',x,201,23);hit(x,200,v,46)})
+ box(102,257,246,59,'#e6bc81');label((seq.join(' + ')||'空の袋')+' ＝ '+sum()+'g',225,278,19,dark);label('押すと１枚戻す',225,301,13,dark);hit(225,285,0,55)
+ }else{
+ for(let [a,b] of [[0,1],[0,2],[1,4],[1,3],[3,6],[3,5],[5,7]])line([tracks[a],tracks[b]],'#527590',3)
+ tracks.forEach(([x,y],i)=>{hit(x,y,i,35);if(i===7){box(x-28,y-26,56,62,red,13);label('〒',x,y,27);return}
+ dot(x,y,26,seq.includes(i)?gold:'#f7fcff');dot(x,y+6,10,'#49657a');for(let j=-1;j<=1;j++)dot(x+j*10,y-10+Math.abs(j)*4,4,'#49657a')})
+ }
+ props()
+}
+function sum(){return seq.reduce((a,b)=>a+b,0)
+}
+const book=[{"ui": "金のひもを上からたどり、飾りを鳴らす。", "lines": [["nana", "はい。今年はこっち。", "look-back"], ["kin", "……こっち、もう手の形になってる。", "look"], ["nana", "じゃ、そこだけ貸して。", "sniff"], ["kin", "鈴、上からだったよね。", "up"], ["nana", "うん。小さくね。", "alert"], ["kin", "一つ、お届け。", "carry"], ["nana", "帰りに、もう一針ね。", "look-back"]], "split": 5}, {"ui": "３枚で10g。同じ味は２枚まで。袋を押すと１枚戻す。", "lines": [["roku", "ちょっと待った。まだ乗ってる。", "alert"], ["kin", "何が？", "ear"], ["roku", "……おまえの手。", "sniff"], ["roku", "ぴったり。", "rest"], ["kin", "あれ、一枚余った？", "look"], ["roku", "そっちは量らなくていい。", "look-back"]], "split": 3}, {"ui": "手前から足跡をたどって、飛ばされた手紙を拾う。", "lines": [["shiro", "……そこ、踏まないで。", "alert"], ["kin", "シロ？　どこ？", "look"], ["shiro", "その足の、下。", "look-back"], ["kin", "ごめん。", "oops"], ["shiro", "二回目。", "rest"], ["kin", "そっちは、もう探したよ。", "ear"], ["shiro", "うん。帰りのぶん。", "look-back"]], "split": 5}, {"ui": "手紙を読み、鞄をタップして下ろす。", "lines": [["kin", "……ぼくの字だ。", "read"], ["kin", "来年のぼくへ。", "read"], ["kin", "まだ配達をしていますか。\nそれとも誰かと暮らしていますか。", "read"], ["kin", "", "look"], ["kin", "……届きました。", "calm"]], "split": 3}]
+const people={nana:'ナナ',kin:'キンクマ',roku:'ロク',shiro:'シロ'}
+let friend, mode, pos, since
+function cookie(x,y){
+ dot(x,y,12,'#754322');dot(x,y-2,11,'#efb360')
+ for(let [a,b] of [[-5,-5],[4,-3],[0,4]])dot(x+a,y+b,2,dark)
+}
+function props(){
+ const time=Math.min(1,(Date.now()-since)/850)
+ const end=level===3, dropped=end&&done
+ const x=222,y=dropped?369:350
+ if(end&&!dropped){
+ box(92,103,266,150,'#fff0cf',7)
+ label('来年のぼくへ',225,141,20,dark)
+ line([[125,167],[325,167]],'#c9a773')
+ label('王国郵便局　十二月二十四日',225,201,15,dark)
+ dot(305,232,13,red);label('〒',305,233,16)
+ }
+ if(level===2&&done||dropped){
+ for(let i=0;i<7;i++){
+ let a=dropped?30+i*12:50+i*24,b=(dropped?156:327)+7*(i%2)
+ dot(a,b,5,'#a4c8dc');dot(a+3,b-8,3,'#a4c8dc')
+ }}
+ if(level===1&&pos<2&&mode==='talk'){
+ box(151,253,148,61,'#285059');dot(225,284,25,cream)
+ line([[225,285],[215,268]],red,3);dot(225,285,4,dark)
+ dot(172,275,11,'#ffc9ad')
+ }
+ if(level===0&&pos<2){box(276,350,37,30,'#9b4141');line([[286,350],[286,339],[303,339],[303,350]],gold,4)}
+ if(dropped){gift(330,282,62,red);box(310,305,102,24,cream);label('キンクマへ',361,318,14,dark)}
+ if(end&&mode==='play'){glow(x,y+12,66);label('▼',x,y-32,18,gold)}
+ box(x-35,y,70,48,'#512722',9);box(x-32,y,64,45,'#aa582f',8)
+ line([[x-17,y],[x-17,y-14],[x+17,y-14],[x+17,y]],'#653327',6)
+ if(level||pos>=2)for(let i=0;i<5;i++)line([[x-16+i*6,y-19],[x-13+i*6,y-10]],'#f54536',3)
+ box(x-34,y,68,21,'#cf8041',6);box(x-6,y+15,12,12,gold)
+ if(level===1&&pos>=4)cookie(288-38*(pos===5?time:0),361)
+ if(dropped){let u=pos===3&&mode==='talk'?time:1;cookie(245+59*u,374+24*u-32*Math.sin(u*Math.PI))}
+ if(level===2&&pos===2)glow(333,375,33)
+}
+function start(){
+ seq=[];tips=0;done=false
+ friend?.destroy();friend=null
+ if(level<3){
+ friend=Ham.create({stage:$('stage'),skin:['nana','roku','nine'][level],name:['ナナ','ロク','シロ'][level],size:level===2?17:19,x:78,y:96,auto:false})
+ friend.face(-1)
+ }
+ h.walkTo(26,96);h.face(1)
+ talk(0)
+}
+function talk(i){
+ pos=i;mode='talk';since=Date.now()
+ const s=book[level], [who,text,key]=s.lines[i]
+ $('title').textContent=text?people[who]:names[level]
+ $('guide').textContent=names[level]+'　·　'+(i+1)+' / '+s.lines.length
+ say(text||'鞄から、小さなクッキーが一枚。')
+ if(friend)friend.element.style.opacity=level===2&&i<2?'.15':'1'
+ ;(who==='kin'?h:friend).play(key)
+ $('hint').hidden=true;$('next').hidden=false
+ $('next').textContent=i+1===s.split?(level===3?'手紙をたたむ':'謎を解く'):i+1===s.lines.length?['台所へ','ベランダへ','手紙を開く','鞄をしまう'][level]:'次へ　›'
+ draw()
+}
+function playPuzzle(){
+ mode='play';$('title').textContent=names[level];$('guide').textContent=book[level].ui
+ $('next').hidden=true;$('hint').hidden=level===3
+ say(['月と雪と星とハート。','袋を押すと１枚戻せるよ。','一番手前の足跡から。','金色の矢印が目印。'][level])
+ draw()
+}
+function win(){done=true;talk(book[level].split)}
+$('next').onclick=()=>{
+ if(mode==='end'){level=0;start();return}
+ if(mode!=='talk')return
+ if(pos+1===book[level].split)return playPuzzle()
+ if(pos+1<book[level].lines.length)return talk(pos+1)
+ if(level<3){level++;start();return}
+ mode='end';h.play('sleep');$('title').textContent='小さなクリスマス';$('guide').textContent='✦　配達完了　✦'
+ say('おやすみ、キンクマ。');$('next').textContent='もう一度遊ぶ'
+}
+function move(x,key){h.walkTo(x<222?19:30,96).then(ok=>{if(ok&&mode==='play')h.play(key)})}
+cv.onclick=e=>{
+ if(photo||mode!=='play')return
+ let b=cv.getBoundingClientRect(),x=(e.clientX-b.left)*450/b.width,y=(e.clientY-b.top)*432/b.height
+ if(level===3){if(Math.abs(x-222)<52&&y>309)win();return}
+ let t=targets.find(a=>Math.hypot(a.x-x,a.y-y)<a.r)
+ if(level===1&&x>=102&&x<=348&&y>=257&&y<=316)t={k:0}
+ if(!t)return
+ let k=t.k,act=['up','seed','dig'][level]
+ if(!level){if(k===seq.length){seq.push(k);say('チリン！　'+seq.length+' / 4')}else{seq=[];say('音が途切れた。星から伸びる金のひもを見てみよう。');act='oops'}if(seq.length===4)win()}
+ if(level===1){if(!k)seq.pop();else if(seq.length===3||seq.filter(a=>a===k).length===2){say('袋を押して１枚戻そう。同じ味は２枚まで。');return}else seq.push(k)
+ say('３枚で10gまで、あと '+(10-sum())+'g。');if(seq.length===3||sum()>10)say('重さが合わないよ。袋を押して１枚戻そう。');if(seq.length===3&&sum()===10)win()}
+ if(level===2){if(k===[0,1,3,5,7][seq.length]){seq.push(k);say('小さな足跡が続いている。');if(k===7)win()}else{say('そっちには続いていないみたい。金色の続きから探そう。');act='sneeze'}}
+ if(!done)move(x,act);draw()
+}
+$('hint').onclick=()=>say(hints[level][Math.min(1,tips++)])
+$('photo').onclick=()=>{photo=!photo;document.body.classList.toggle('photo',photo);$('photo').textContent=photo?'戻る · 端末でスクリーンショット':'撮影モード'}
+$("reset").onclick=()=>start()
+start();setInterval(()=>{if(!document.hidden)draw()},80)
+</script></html>
